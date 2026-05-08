@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="./css/all.css" rel="stylesheet" />
+    <link href="./css/bulma.css" rel="stylesheet" />
+    <script src="./js/all.js"></script>
+    <script src="./js/vue.js"></script>
+    <title>My ToDo List</title>
+  </head>
+  <body>
+    
+    <section id="app">
+      <section class="hero">
+        <div class="hero-body">
+          <a class="title">My ToDo List </a>
+          <span  @click="AddListModal = true" >
+           <i class="fas fa-plus-circle" style="font-size: 35px; color: rgb(15, 119, 15);"></i>
+          </span>
+          <!-- <p class="subtitle">Hero subtitle</p> -->
+        </div>
+      </section>
+      <div class="container">
+        <p class="subtitle my-2">Completed: {{completedCount}} Tasks</p>
+        <p class="subtitle my-2">Incomplete: {{incompleteCount}} Tasks</p>
+        <p class="subtitle my-2">Flagged: {{flaggedCount}} Tasks</p><br>
+
+        <div class="columns" v-for="todoList in todoLists">
+        
+          
+          <div class="column is-8">
+            <label class="title mr-5">{{todoList.name}}</label>
+            <span class="icon is-small" @click="editList(todoList.id)">
+              <i class="fas fa-edit"></i>
+            </span>
+            <span class="icon is-small ml-5" @click="deleteList(todoList.id)">
+              <i class="fas fa-trash-alt"></i>
+            </span>
+            <template v-for="task in tasks.filter((x) => x.listId == todoList.id)">
+              <div
+                class="box level py-3 my-2"
+                v-show="(!task.isComplete && task.isFlag )|| (task.isComplete && task.isFlag && !todoList.isHide) || (task.isComplete && !task.isFlag  && !todoList.isHide && !todoList.isShow) || (!task.isComplete && !task.isFlag  && !todoList.isShow)"
+              >
+                <div class="control">
+                  <label class="checkbox">
+                    <input type="checkbox" v-model="task.isComplete" />
+                    <span
+                      :style="{'color' : task.color,'text-decoration' : task.isComplete ? 'line-through' : ''}"
+                      >{{task.name}}
+                      <span v-show="task.date !== ''">(Due by {{task.date}} )</span>
+                      </span>
+                    <span class="icon is-small" v-show="task.isFlag">
+                      <i class="fas fa-flag"></i>
+                    </span>
+                  </label>
+                </div>
+                <div class="level-right">
+                  <span class="icon is-small" @click="editTask(task.id)">
+                    <i class="fas fa-edit"></i>
+                  </span>
+                  <span class="icon is-small ml-5" @click="DeleteTask(task.id)">
+                    <i class="fas fa-trash-alt"></i>
+                  </span>
+                </div>
+              </div>
+            </template>
+          </div>
+          <div class="column is-4">
+            <label class="subtitle">Filters & Sort</label>
+            <div class="card">
+              <header class="card-header has-background-primary">
+                <p class="card-header-title">Filters</p>
+                <p class="card-header-icon">
+                  <span class="card-header-icon icon">
+                    <i class="fas fa-filter"></i>
+                  </span>
+                </p>
+              </header>
+              <div class="card-content">
+                <div class="content">
+                  <div class="control">
+                    <label class="checkbox">
+                      <input type="checkbox" v-model="todoList.isHide" />
+                      Hide completed tasks
+                    </label>
+                  </div>
+                  <div class="control">
+                    <label class="checkbox">
+                      <input type="checkbox" v-model="todoList.isShow" />
+                      Show only flagged tasks
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <br>
+            <div class="card">
+              <header class="card-header has-background-primary">
+                <p class="card-header-title">Sort</p>
+                <p class="card-header-icon">
+                  <span class="card-header-icon icon">
+                    <i class="fas fa-filter"></i>
+                  </span>
+                </p>
+              </header>
+              <div class="card-content">
+                <div class="content">
+                  <div class="columns">
+                  <div class="control">
+                      <input type="radio" :name="todoList.id" @click="sortListId=todoList.id, todoList.sortType='alphabet', changeCount++" value="alphabet" checked>
+                      <label>Sort alphabetically</label><br>
+                      <input type="radio" :name="todoList.id" @click="sortListId=todoList.id, todoList.sortType='incomplete', changeCount++"value="incomplete">
+                      <label>Sort incomplete task first</label><br>
+                      <input type="radio" :name="todoList.id" @click="sortListId=todoList.id, todoList.sortType='flagged', changeCount++"value="flagged">
+                      <label>Sort flagged task first</label><br>
+                      <input type="radio" :name="todoList.id" @click="sortListId=todoList.id, todoList.sortType='date', changeCount++"value="date">
+                      <label>Sort by due date(ascending)</label>
+                  </div>
+                </div>
+              </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- input -->
+        <p class="title">Add new task</p>
+
+        <div class="columns mt-5">
+          <div class="column is-3">
+            <div class="field">
+              <div class="control">
+                <input
+                  class="input"
+                  type="text"
+                  placeholder="Task Name"
+                  v-model="newTaskName"
+                />
+              </div>
+            </div>
+          </div>
+          <div class="column">
+            <div class="field">
+              <div class="control">
+                <div class="select">
+                  <select v-model="newTaskListId">
+                    <option value="" disabled selected>--Select list--</option>
+                    <option v-for="list in todoLists" :value="list.id">{{list.name}}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="column">
+            <p class="control">
+              <input
+                class="button"
+                v-model="dateNewTask"
+                placeholder="Due date"
+                type="text"
+                onfocus="(this.type='date')"
+              >
+            </p>
+            <div v-show="dateNewTask !== ''">
+            <p style="text-align: center; align-items: center; color: gray;" @click="dateNewTask=''">cancel date</p>
+          </div>
+          </div>
+          <div class="column ">
+            <div class="field">
+              <div class="control">
+                <label class="checkbox">
+                  <input style="width: auto;" type="checkbox" v-model="isFlagNewTask">
+                  Flag
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="column">
+            <div class="field">
+              <div class="control">
+                <label class="radio" >
+                  <input type="radio" name="color" @click="colorNewTask='black'" value="black" checked>
+                  <p style="color: black;">Black</p>
+                </label>
+                <label class="radio">
+                  <input type="radio" name="color" value="red" v-model="colorNewTask">
+                  <p style="color: red;">Red</p>
+                </label>
+                <label class="radio">
+                  <input type="radio" name="color" value="lime" v-model="colorNewTask">
+                  <p style="color: Lime">Green</p>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="column">
+            <p class="control">
+              <a class="button is-info" @click="addTask()" :disabled="checkNewTaskName"> save </a>
+            </p>
+          </div>
+        </div>
+      </div>
+      <!-- EditTask -->
+      <div class="modal" :class="{'is-active': EditModal }">
+        <div class="modal-background"></div>
+        <div class="modal-card">
+          <header class="modal-card-head">
+            <p class="modal-card-title">Edit title</p>
+            <button
+              class="delete"
+              aria-label="close"
+              @click="EditModal = false"
+            ></button>
+          </header>
+          <section class="modal-card-body">
+            <!-- Content ... -->
+            <div class="columns">
+            <div class="column is-8">
+            <div class="field">
+              <div class="control">
+                <input
+                  class="input"
+                  type="text"
+                  placeholder="Task Name"
+                  v-model="editTaskName"
+                />
+              </div>
+            </div>
+            </div>
+            <div class="column is-4">
+              <div class="field">
+                <div class="control">
+                  <div class="select">
+                    <select v-model="editTaskListId">
+                      <option v-for="list in todoLists" :value="list.id">{{list.name}}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              </div>
+            </div>
+            <div class="columns">
+              <div class="column">
+                <p class="control">
+                  <input
+                    class="button"
+                    placeholder="Due date"
+                    type="text"
+                    onfocus="(this.type='date')"
+                    v-model="editTaskDate"
+                  ></input>
+                </p>
+              </div>
+              <div class="column">
+                  <span v-show="editTaskDate !== ''" style="font-size: 24px; color: Tomato;" @click="editTaskDate = ''">
+                    <i class="fas fa-times-circle"></i>
+                  </span>
+                  <label class="checkbox ml-6">
+                    <input style="width: auto;" type="checkbox" v-model="editTaskFlag">
+                    Flag
+                  </label>
+              </div>
+
+              <div class="column">
+                <div class="control">
+                  <label class="radio" >
+                    <input type="radio" name="EditColor" value="black" v-model="editTaskColor">
+                    <p style="color: black;">Black</p>
+                  </label>
+                  <label class="radio">
+                    <input type="radio" name="EditColor" value="red" v-model="editTaskColor">
+                    <p style="color: red;">Red</p>
+                  </label>
+                  <label class="radio">
+                    <input type="radio" name="EditColor" value="lime" v-model="editTaskColor">
+                    <p style="color: Lime;">Green</p>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
+          <footer class="modal-card-foot">
+            <button class="button is-success" @click="saveEdit" :disabled="checkEditTaskName">
+              Save changes
+            </button>
+            <button class="button" @click="EditModal = false">Cancel</button>
+          </footer>
+        </div>
+      </div>
+      <!-- DeleteTask -->
+      <div class="modal" :class="{'is-active': DelModal }">
+        <div class="modal-background"></div>
+        <div class="modal-card">
+          <section class="modal-card-body">
+            <!-- Content ... -->
+            Are you sure you want to delete "{{delTaskName}}"?
+          </section>
+          <footer class="modal-card-foot">
+            <button class="button is-danger" @click="confirmDelete">
+              Confirm
+            </button>
+            <button class="button" @click="DelModal = false">Cancel</button>
+          </footer>
+        </div>
+      </div>
+      <!-- AddList -->
+        <div class="modal" :class="{'is-active': AddListModal }">
+          <div class="modal-background"></div>
+          <div class="modal-card">
+            <header class="modal-card-head">
+              <p class="modal-card-title">New list</p>
+              <button
+                class="delete"
+                aria-label="close"
+                @click="AddListModal = false"
+              ></button>
+            </header>
+            <section class="modal-card-body">
+              <!-- Content ... -->
+                <input
+                      class="input"
+                      type="text"
+                      placeholder="List Name"
+                      v-model="newListName"
+                    />
+            </section>
+            <footer class="modal-card-foot">
+              <button class="button is-info" @click="addList" :disabled="checkNewListName">
+                Add List
+              </button>
+              <button class="button" @click="AddListModal = false">Cancel</button>
+            </footer>
+          </div>
+        </div>
+        <!-- EditList -->
+        <div class="modal" :class="{'is-active': EditListModal }">
+          <div class="modal-background"></div>
+          <div class="modal-card">
+            <header class="modal-card-head">
+              <p class="modal-card-title">Edit list</p>
+              <button
+                class="delete"
+                aria-label="close"
+                @click="EditListModal = false"
+              ></button>
+            </header>
+            <section class="modal-card-body">
+              <!-- Content ... -->
+                <input
+                      class="input"
+                      type="text"
+                      v-model="editListName"
+                    />
+            </section>
+            <footer class="modal-card-foot">
+              <button class="button is-info" @click="saveList" :disabled="checkEditListName">
+                Save
+              </button>
+              <button class="button" @click="EditListModal = false">Cancel</button>
+            </footer>
+          </div>
+        </div>
+        <!-- DeleteList -->
+      <div class="modal" :class="{'is-active': DelListModal }">
+              <div class="modal-background"></div>
+              <div class="modal-card">
+                <header class="modal-card-head">
+                  <p class="modal-card-title">Delete list</p>
+                  <button
+                    class="delete"
+                    aria-label="close"
+                    @click="DelListModal = false"
+                  ></button>
+                </header>
+                <section class="modal-card-body">
+                  <!-- Content ... -->
+                  Are you sure that you want to delete "{{delListName}}" list?
+                </section>
+                <footer class="modal-card-foot">
+                  <button class="button is-danger" @click="confirmListDelete">
+                    Confirm
+                  </button>
+                  <button class="button" @click="DelListModal = false">Cancel</button>
+                </footer>
+              </div>
+      </div>
+    </section>
+    
+  </section>
+    <script>
+      var app = new Vue({
+        el: "#app",
+        data: {
+          todoLists: [
+            // { id: 1, name: "ToDo List", isHide: false, isShow: false, sortType: ""},
+            // { id: 2, name: "Not ToDo List", isHide: false, isShow: false, sortType: ""},
+          ],
+          tasks: [
+            // { id: 1, name: "task1", isComplete: false, date:'2021-03-01', isFlag: false, color: 'red',  listId: 1},
+            // { id: 2, name: "ccccc", isComplete: false, date:'2020-05-01', isFlag: true, color: 'lime',  listId: 1},
+            // { id: 3, name: "bbbbbb", isComplete: false, date:'2021-06-01', isFlag: false, color: 'black',  listId: 1},
+            // { id: 4, name: "aaaaaa", isComplete: false, date:'', isFlag: true, color: 'red',  listId: 1},
+            // { id: 5, name: "zzzzzz", isComplete: false, date:'', isFlag: false, color: 'black',  listId: 1},
+            // { id: 6, name: "task1", isComplete: false, date:'2021-03-01', isFlag: false, color: 'red',  listId: 2},
+            // { id: 7, name: "ccccc", isComplete: false, date:'2020-05-01', isFlag: true, color: 'lime',  listId: 2},
+            // { id: 8, name: "bbbbbb", isComplete: false, date:'2021-06-01', isFlag: false, color: 'black',  listId: 2},
+            // { id: 9, name: "aaaaaa", isComplete: false, date:'', isFlag: true, color: 'red',  listId: 2},
+            // { id: 10, name: "zzzzzz", isComplete: false, date:'', isFlag: false, color: 'black',  listId: 2},
+          ],
+          changeCount:0, 
+          idCouter: 0,
+          idListCouter: 0,
+          newListName:"",
+          newTaskListId:"",
+          newTaskName: "",
+          isFlagNewTask: false,
+          dateNewTask: "",
+          colorNewTask: "",
+          editTaskName: "",
+          editTaskId: 0,
+          editTaskDate: "",
+          editTaskFlag: false,
+          editTaskColor: "",
+          editTaskListId:"",
+          AddListModal: false,
+          EditModal: false,
+          EditListModal: false,
+          editListName:"",
+          editListId: 0,
+          DelModal: false,
+          DelListModal: false,
+          delListName: "",
+          delListId: 0,
+          delTaskName: "",
+          delTaskId: 0,
+          sortListId:0,
+        },
+        computed: {
+          completedCount() {
+            return this.tasks.filter((x) => x.isComplete == true).length;
+          },
+          incompleteCount() {
+            return this.tasks.filter((x) => {
+              return !x.isComplete;
+            }).length;
+          },
+          flaggedCount(){
+            return this.tasks.filter((x) => x.isFlag == true).length;
+          },
+          checkNewTaskName(){
+            return ((this.newTaskName === "") || (this.newTaskListId === "")) ? true : false;
+          },
+          checkEditTaskName(){
+            return (this.editTaskName === "") ? true : false;
+          },
+          checkNewListName(){
+            return (this.newListName === "") ? true : false;
+          },
+          checkEditListName(){
+            return (this.editListName === "") ? true : false;
+          },
+        },
+        methods: {
+          addList(){
+            if(this.newListName === ""){
+              return
+            }
+            this.idListCouter++;
+            this.todoLists.push({
+              id: this.idListCouter,
+              name: this.newListName,
+              isHide: false,
+              isShow: false,
+              sortType: ""
+            });
+            this.newListName = ""
+            this.AddListModal = false;
+          },
+          addTask() {
+            let AddColor = this.colorNewTask;
+            if(this.newTaskListId === ""){
+              return
+            }
+            if(this.newTaskName === ""){
+              return
+            }
+            if(AddColor === ""){
+              AddColor = "black";
+            }
+            this.idCouter++;
+            this.tasks.push({
+              id: this.idCouter,
+              name: this.newTaskName,
+              isComplete: false,
+              date: this.dateNewTask,
+              isFlag: this.isFlagNewTask,
+              color: AddColor,
+              listId: this.newTaskListId
+            });
+            this.newTaskName = "";
+            this.isFlagNewTask = false,
+            this.dateNewTask = "",
+            this.newTaskListId = "",
+            this.resortEveryThing()
+          },
+          resort(id) {
+            let selectedList = this.todoLists.filter((x) => x.id == id)[0];
+            console.log(selectedList.name)
+            if (selectedList.sortType === "incomplete") {
+              this.sortTaskByStatus(selectedList.id);
+              console.log("incomplete");
+            } else if  (selectedList.sortType === "flagged") {
+              this.sortTaskByFlagged(selectedList.id);
+              console.log("flagged");
+
+            } else if  (selectedList.sortType === "date") {
+              this.sortTaskByDate(selectedList.id);
+              console.log("date");
+
+            } else {
+              this.sortTaskByName(selectedList.id);
+              console.log("alpha");
+            }
+          },
+          editTask(id) {
+            this.EditModal = true;
+            let selectedTask = this.tasks.filter((x) => x.id == id)[0];
+            this.editTaskName = selectedTask.name;
+            this.editTaskId = selectedTask.id;
+            this.editTaskColor = selectedTask.color;
+            this.editTaskDate = selectedTask.date;
+            this.editTaskFlag = selectedTask.isFlag;
+            this.editTaskListId = selectedTask.listId;
+          },
+          saveEdit() {
+            if(this.editTaskName === ""){
+              return
+            }
+            let selectedTask = this.tasks.filter((x) => {
+              return x.id == this.editTaskId;
+            })[0];
+            selectedTask.name = this.editTaskName;
+            selectedTask.color = this.editTaskColor;
+            selectedTask.date = this.editTaskDate;
+            selectedTask.isFlag = this.editTaskFlag;
+            selectedTask.listId = this.editTaskListId;
+            this.EditModal = false;
+            this.resortEveryThing()
+          },
+          editList(id) {
+            this.EditListModal = true;
+            let selectedList = this.todoLists.filter((x) => x.id == id)[0];
+            this.editListName = selectedList.name;
+            this.editListId = selectedList.id
+          },
+          saveList() {
+            if(this.editListName === ""){
+              return
+            }
+            let selectedList = this.todoLists.filter((x) => {
+              return x.id == this.editListId;
+            })[0];
+            selectedList.name = this.editListName;
+            this.EditListModal = false;
+          },
+          DeleteTask(id) {
+            this.DelModal = true;
+            let selectedTask = this.tasks.filter((x) => x.id == id)[0];
+            this.delTaskName = selectedTask.name;
+            this.delTaskId = selectedTask.id;
+          },
+          confirmDelete() {
+            let selectedTask = this.tasks.filter((x) => {
+              return x.id == this.delTaskId;
+            })[0];
+            this.tasks.splice(this.tasks.indexOf(selectedTask), 1);
+            this.DelModal = false;
+          },
+          deleteList(id) {
+            this.DelListModal = true;
+            let selectedList = this.todoLists.filter((x) => x.id == id)[0];
+            this.delListName = selectedList.name;
+            this.delListId = selectedList.id;
+          },
+          confirmListDelete() {
+            let selectedList = this.todoLists.filter((x) => {
+              return x.id == this.delListId;
+            })[0];
+            this.todoLists.splice(this.todoLists.indexOf(selectedList), 1);
+            this.DelListModal = false;
+
+            let otherTaskId = this.tasks.filter((x) => x.listId !== this.delListId);
+            this.tasks = otherTaskId;
+          },
+
+          sortTaskByStatus(id) {
+            function compare(a, b) {
+              if(a.listId !== id){
+                return 1;
+              }if(b.listId !== id){
+                return -1;
+              }
+              if (a.isComplete && !b.isComplete) {
+                return 1;
+              }
+              if (!a.isComplete && b.isComplete) {
+                return -1;
+              }
+              return 0;
+            }
+            this.tasks.sort(compare);
+          },
+          sortTaskByFlagged(id) {
+            function compare(a, b) {
+              if(a.listId !== id){
+                return 1;
+              }if(b.listId !== id){
+                return -1;
+              }
+              if (a.isFlag && !b.isFlag) {
+                return -1;
+              }
+              if (!a.isFlag && b.isFlag) {
+                return 1;
+              }
+              return 0;
+            }
+            this.tasks.sort(compare);
+          },
+          sortTaskByDate(id) {
+            function compare(a, b) {
+              if(a.listId !== id){
+                return 1;
+              }if(b.listId !== id){
+                return -1;
+              }
+              if(a.date === ""){
+                return 1;
+              }if(b.date === ""){
+                return -1;
+              }if(a.date < b.date){
+                return -1;
+              }if(a.date > b.date){
+                return 1;
+              }else{
+                return 0;
+              }
+            }
+            this.tasks.sort(compare);
+          },
+          sortTaskByName(id) {
+            function compare(a, b) {
+              if(a.listId !== id){
+                return 1;
+              }if(b.listId !== id){
+                return -1;
+              }
+              if (a.name < b.name) {
+                return -1;
+              }
+              if (a.name > b.name) {
+                return 1;
+              }
+              return 0;
+            }
+            this.tasks.sort(compare);
+          },
+          resortEveryThing(){
+            for (let i = 0; i < this.todoLists.length; i++) {
+            this.resort(this.todoLists[i].id);
+          }
+          }
+        },
+        watch: {
+          changeCount(newVal) {
+            this.resort(this.sortListId)
+          },
+        },
+        created() {
+          this.resortEveryThing()
+        },
+        
+      });
+    </script>
+  </body>
+</html>
